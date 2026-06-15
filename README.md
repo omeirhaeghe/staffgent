@@ -5,6 +5,10 @@ your **product** and your **staff** once; then you talk to a Chief of Staff in p
 English. It captures your ideas, routes them to the right staff member by name, and rolls
 up status across the whole team.
 
+<p align="center">
+  <img src="docs/demo.svg" alt="Staffgent demo — install, seed a team, and route work in the console" width="760">
+</p>
+
 Each staff member is an **agent PM** with its own persistent **task ledger**. Nothing
 about the product, the people, or the release calendar is hard-coded — it's all config.
 
@@ -178,3 +182,9 @@ chief's with `STAFFGENT_CHIEF_MODEL`.
 
 Staff write files only under `drafts/` and their own ledger. `web_search` runs on
 Anthropic's side. There's no shell/code execution tool in this build.
+
+---
+
+#ai #agents #ai-agents #anthropic #claude #claude-code #llm #llms #chief-of-staff
+#product-management #productivity #cli #terminal #tui #python #devtools #automation
+#multi-agent #agentic #orchestration #task-management #roadmap #opensource
