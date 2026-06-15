@@ -9,10 +9,11 @@ ideas, routes them to the right person by name, drives them through a real deliv
 and rolls up status across the whole team — each teammate a persistent agent with its own
 task ledger.
 
+[![CI](https://github.com/omeirhaeghe/staffgent/actions/workflows/ci.yml/badge.svg)](https://github.com/omeirhaeghe/staffgent/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-58c4dd.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-2ec7e0.svg)](https://www.python.org)
 [![Built with Claude](https://img.shields.io/badge/built%20with-Claude-8b78ff.svg)](https://www.anthropic.com)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff9d4d.svg)](#contributing)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff9d4d.svg)](CONTRIBUTING.md)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-f3e9c6.svg)
 
 [**Quickstart**](#-quickstart-30-seconds) ·
@@ -166,7 +167,8 @@ side. There's no shell or code-execution tool in this build.
 ## Contributing
 
 Issues and PRs welcome — bug fixes, new skills, new release cadences, better board rendering.
-Keep changes config-driven and product-agnostic (no hard-coded product or people).
+Keep changes config-driven and product-agnostic (no hard-coded product or people). See
+**[CONTRIBUTING.md](CONTRIBUTING.md)** for dev setup and the three checks CI runs.
 
 ## License
 

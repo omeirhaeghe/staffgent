@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import os
 import shlex
-import shutil
 import sys
 import threading
 from pathlib import Path
@@ -615,7 +614,7 @@ class Shell:
                         quips = self._agent_quips(n)
                         line = quips[(self._spin // 12 + i) % len(quips)] if quips else "thinking"
                         chips.append(f"{n}: {line} [{frame}]")
-                    return HTML(f" ⏳ " + "     ".join(chips) + " ")
+                    return HTML(" ⏳ " + "     ".join(chips) + " ")
                 detail = " · detail ON" if self._verbose else " · detail (^O)"
                 key = "" if os.environ.get("ANTHROPIC_API_KEY") else " · ⚠ no API key"
                 return HTML(f" Staffgent   plain text → chief of staff   ·   /team  ·  /board  ·  /help{detail}{key} ")
