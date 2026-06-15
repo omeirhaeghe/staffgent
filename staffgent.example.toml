@@ -1,0 +1,33 @@
+# Staffgent configuration — copy to `staffgent.toml` (or run `staffgent init`).
+# Your product, your release calendar, your models.
+
+[product]
+name  = "Your Product"
+brief = "product.md"          # the shared brief filename, at the repo root
+
+[release]
+# cadence: weekly | monthly | quarterly | <int months> | "2w"
+cadence = "monthly"
+# label template; {n} is the release number — e.g. "R{n}", "Q{n}", "Sprint {n}"
+label   = "R{n}"
+# which release number maps to which launch period ("<num>:<YYYY-MM>" or "...-DD")
+anchor  = "1:2026-06"
+# code freeze: "prior-month-end", or an offset before launch like "-14d" / "-2w"
+freeze  = "prior-month-end"
+
+[models]
+chief = "claude-sonnet-4-6"
+staff = "claude-sonnet-4-6"    # default model for staff who don't set their own
+
+# --- examples -----------------------------------------------------------------
+# Quarterly, Q-labelled, freeze two weeks before launch:
+#   cadence = "quarterly"
+#   label   = "Q{n}"
+#   anchor  = "3:2026-07"
+#   freeze  = "-14d"
+#
+# Two-week sprints, freeze on launch day:
+#   cadence = "2w"
+#   label   = "Sprint {n}"
+#   anchor  = "1:2026-06-01"
+#   freeze  = "0d"

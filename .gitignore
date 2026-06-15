@@ -1,0 +1,13 @@
+# runtime state: per-staff sessions, ledgers, pids, ports, logs
+/runtime/
+# draft deliverables the staff produce
+/drafts/
+# your real config & brief (start from the .example files / `staffgent init`)
+# comment these out if you DO want to commit your team's setup
+/staffgent.toml
+/product.md
+# python
+__pycache__/
+*.pyc
+.venv/
+.env
