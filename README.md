@@ -1,99 +1,108 @@
-# Staffgent
+<div align="center">
 
-A **configurable chief-of-staff for your product team**, run from a shell. You declare
-your **product** and your **staff** once; then you talk to a Chief of Staff in plain
-English. It captures your ideas, routes them to the right staff member by name, and rolls
-up status across the whole team.
+<img src="docs/logo.svg" alt="Staffgent" width="780">
 
-<p align="center">
-  <img src="docs/demo.svg" alt="Staffgent demo — install, seed a team, and route work in the console" width="760">
-</p>
+### Your AI chief of staff for running a product team — from the terminal.
 
-Each staff member is an **agent PM** with its own persistent **task ledger**. Nothing
-about the product, the people, or the release calendar is hard-coded — it's all config.
+Declare your **product** and your **staff** once. Then just talk. Staffgent captures your
+ideas, routes them to the right person by name, drives them through a real delivery funnel,
+and rolls up status across the whole team — each teammate a persistent agent with its own
+task ledger.
 
-> Staffgent is a product- and people-agnostic productization of the same hand-written
-> agent loop used in TeamsTrack: no agent framework, one process per staff member.
+[![License: MIT](https://img.shields.io/badge/License-MIT-58c4dd.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-2ec7e0.svg)](https://www.python.org)
+[![Built with Claude](https://img.shields.io/badge/built%20with-Claude-8b78ff.svg)](https://www.anthropic.com)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff9d4d.svg)](#contributing)
+![Status: alpha](https://img.shields.io/badge/status-alpha-f3e9c6.svg)
 
-## Concepts
+[**Quickstart**](#-quickstart-30-seconds) ·
+[Features](#-why-staffgent) ·
+[How it works](#-how-it-works) ·
+[Configuration](#-configuration) ·
+[Commands](#-console-commands)
 
-- **Your product.** A single brief (`product.md`) is the team's shared source of truth:
-  vision, scope, releases, and a feature map of who owns what. The Chief of Staff keeps
-  it current; you can also edit it directly.
-- **Staff (PMs).** Each person is declared in `staff/<name>/agent.yaml` — a thin
-  variation of one shared template. You mainly set each one's `focus`.
-- **The ledger.** Every staff member keeps a structured portfolio of work items at
-  `runtime/<name>/ledger.json`, moving each through a funnel:
-  **Backlog → Define → Prove → Ship**. That's what makes status real and queryable.
-- **Releases.** A configurable calendar — cadence, label scheme, anchor, and code-freeze
-  rule — that work is targeted at (see [Configuration](#configuration)).
-- **Chief of Staff.** The thing you talk to. It routes by name, dispatches work, reads
-  every ledger to roll up status, and curates the product brief.
-- **Skills.** Playbooks a PM loads on demand: `prd-writing`, `kpi-definition`,
-  `press-release`, `user-stories`, `golden-tests`, `weekly-update`, and more.
-- **Drafts.** When a PM "starts a draft" it writes a markdown PRD/one-pager under
-  `drafts/<name>/` and links it to the ledger item.
+<img src="docs/demo.svg" alt="Staffgent demo — install, seed a team, route work, roll up status" width="760">
 
-## Quick start
+</div>
+
+---
+
+## The pitch
+
+You don't manage a backlog. You manage **people who own slices of a product** — and the
+real work is keeping context straight: who owns what, what stage it's in, which release it's
+aimed at, what's blocked. Chat tools forget. Spreadsheets rot.
+
+**Staffgent makes that loop a conversation.** You speak in plain English to a Chief of Staff.
+It routes each idea to the right teammate, who logs it to a structured ledger
+(**Backlog → Define → Prove → Ship**), aligns it to your release calendar, and reports back.
+Ask *"what's everyone working on this week?"* and it reads every ledger and tells you — no
+guessing, no status meeting.
+
+It's a productized, **people- and product-agnostic** take on an internal tool — nothing is
+hard-coded. Your product, your team, and your release cadence are all just config.
+
+## ✨ Why Staffgent
+
+|  |  |
+|---|---|
+| 🧭 **Plain-English orchestration** | One Chief of Staff routes ideas to the right teammate by name, dispatches work, and summarizes back. |
+| 👥 **Staff as agents** | Each teammate runs as its own process with a persistent **task ledger** and memory — not a throwaway chat. |
+| 📊 **A real delivery funnel** | Every item moves Backlog → Define → Prove → Ship, release-aligned, queryable as a live board. |
+| 🗓️ **Configurable releases** | Monthly, quarterly, or 2-week sprints; `R{n}` / `Q{n}` / `Sprint {n}`; freeze rules — all in one config block. |
+| 📝 **PM skills on demand** | PRD, KPIs, press release, user stories, golden tests, weekly update — loaded only when you ask. |
+| 🧠 **A brief that stays current** | A shared `product.md` the chief curates from your conversations — the team's source of truth. |
+| ⚡ **Parallel by default** | Fan a request out to the whole team and every teammate works at once. |
+| 🛠️ **No framework, no lock-in** | A hand-written Anthropic tool loop. Plain files you can read, edit, and commit. |
+
+## 🚀 Quickstart (30 seconds)
 
 ```bash
-./install.sh                             # sets up a venv (or uses uv) and installs
-export ANTHROPIC_API_KEY=sk-ant-...      # the chief of staff and staff call the API
+git clone https://github.com/omeirhaeghe/staffgent && cd staffgent
+./install.sh                              # venv (or uv) + install
+export ANTHROPIC_API_KEY=sk-ant-...       # the chief of staff & staff call the API
 
-# Option A — try it immediately with a generic sample team:
-staffgent demo
-
-# Option B — set up your own product & staff (guided):
-staffgent init
-
-# then launch the console:
-staffgent
+staffgent demo                            # seed a sample team and try it instantly
+staffgent                                 # ...or set up your own with: staffgent init
 ```
 
-`./install.sh` uses [uv](https://docs.astral.sh/uv/) if you have it, otherwise a plain
-`python3 -m venv`. Without uv, prefix the commands with `./.venv/bin/` (e.g.
-`./.venv/bin/staffgent demo`) or activate the venv with `source .venv/bin/activate`.
-
-Then just talk to it:
+Then just type:
 
 ```text
-# hand an idea to a staff member by name — they log it and can draft a one-pager
 staffgent ❯ alex, let's explore self-serve onboarding. scope it and draft a PRD.
-
-# message someone directly (shortcut)
-staffgent ❯ /sam define the billing revamp and pick success metrics
-
-# ask for status across everyone
 staffgent ❯ what is the whole team working on this week?
-
-# see the board yourself, no model call
 staffgent ❯ /board
-staffgent ❯ /pm alex
 ```
 
-## Setup
+> `./install.sh` uses [uv](https://docs.astral.sh/uv/) if present, else a plain venv. Without
+> uv, prefix commands with `./.venv/bin/` or `source .venv/bin/activate` first.
 
-`staffgent init` walks you through it and writes the files; `staffgent demo` seeds a
-generic example you can explore and then replace. Both produce the same layout:
+## 🧩 How it works
 
 ```text
-staffgent.toml         # your product + release calendar + models
-product.md             # the shared product brief
-staff/<name>/agent.yaml  # one declarative spec per staff member
+  YOU (plain English)
+        │
+        ▼
+  Chief of Staff  ──── one model loop: routes by name, rolls up status, curates the brief
+        │  start/stop & relay over HTTP
+        ├───────────────┬───────────────┐
+        ▼               ▼               ▼
+   alex (process)   sam (process)   jordan (process)     ← each its own tool loop + ledger
+   Backlog→Ship     Backlog→Ship     Backlog→Ship
 ```
 
-Add someone later from the console with `/hire <name> [focus…]`, or by hand:
+- The **host** never calls the model except through the Chief of Staff. It launches one
+  process per teammate and relays over HTTP.
+- Each **teammate** runs a hand-written Anthropic Messages-API tool loop
+  (`staffgent/agent/loop.py`): load conversation → call model → run tools → repeat.
+- **Memory** is two layers: conversation history and the structured **ledger**
+  (`runtime/<name>/ledger.json`) — what a transcript can't give you.
 
-```yaml
-# staff/alex/agent.yaml
-name: alex
-focus: "Growth & activation"
-# optional: model:, role:, profile:
-```
+## ⚙️ Configuration
 
-## Configuration
-
-`staffgent.toml` (see `staffgent.example.toml` for the annotated version):
+Everything product- and team-specific lives in `staffgent.toml` and a `product.md` brief —
+both written for you by `staffgent init` (or `staffgent demo`). The release block is the
+differentiator:
 
 ```toml
 [product]
@@ -111,80 +120,64 @@ chief = "claude-sonnet-4-6"
 staff = "claude-sonnet-4-6"
 ```
 
-The release block is what makes the calendar yours. A few shapes:
-
 | You ship… | `cadence` | `label` | `anchor` | `freeze` |
 |---|---|---|---|---|
 | Monthly releases | `monthly` | `R{n}` | `1:2026-06` | `prior-month-end` |
 | Quarterly | `quarterly` | `Q{n}` | `3:2026-07` | `-14d` |
 | Two-week sprints | `2w` | `Sprint {n}` | `1:2026-06-01` | `0d` |
 
-The anchor may also be overridden at runtime with `STAFFGENT_RELEASE_ANCHOR`.
+Add a teammate anytime from the console with `/hire <name> [focus…]`, or by editing
+`staff/<name>/agent.yaml`.
 
-## Console commands
+## 🎛️ Console commands
 
 | command | what it does |
 |---|---|
 | *(plain English)* | hand it to the Chief of Staff — it routes & dispatches |
-| `/<name> <msg>` | message a staff member directly (e.g. `/sam ...`) |
-| `/team` | roster: each person, focus, open items, in/out |
-| `/board` | team dashboard — open items per person by stage |
-| `/brief` | the shared product brief (compacted product memory) |
-| `/pm <name>` | one person's full ledger (items, stages, drafts, notes) |
+| `/<name> <msg>` | message a teammate directly (e.g. `/sam ...`) |
+| `/team` · `/board` | roster · team dashboard by stage |
+| `/brief` | the shared product brief |
+| `/pm <name>` | one teammate's full ledger (items, stages, drafts, notes) |
 | `/due` · `/todos [name]` | deadline-bearing action items, overdue/soon |
 | `/drafts [name]` | list draft deliverables produced |
-| `/send <name> "<msg>" [--wait]` | explicit direct send; `--wait` blocks |
-| `/status` · `/runs <name>` · `/logs <name>` | in-flight runs / history / process log |
-| `/ps` | staff process status |
-| `/in <name>` · `/out <name>` · `/restart <name>` | bring someone in / send them out |
-| `/hire <name> [focus…]` | add a new staff member (scaffolds the yaml) |
-| `/reset [chief\|all\|<name>]` | start a fresh conversation thread (ledgers kept) |
+| `/hire <name> [focus…]` | add a new teammate |
+| `/in` · `/out` · `/restart` · `/cancel` | manage teammate processes |
 | `/help` · `/quit` | help / leave |
 
-## How it works
+## 🧪 What's under the hood
 
 ```text
-  HOST (console)  ──Chief of Staff (one model loop)──┐
-        │  start/stop & relay over HTTP              │ routes by name, rolls up status
-        ▼                                            ▼
-  staff process: alex (http)   staff process: sam (http)  ...   each its own tool loop + ledger
-```
-
-- The **host** never calls the model except through the Chief of Staff. It launches one
-  process per staff member and relays messages over HTTP.
-- Each **staff member** runs a hand-written Anthropic Messages-API tool loop
-  (`staffgent/agent/loop.py`): load conversation → call model → run tools → repeat.
-- **Memory** is two layers: conversation history (`runtime/<name>/sessions/`) and the
-  structured **ledger** (`runtime/<name>/ledger.json`).
-- **Tools** a PM has: `log_item`, `update_item`, `list_items`, `close_item`, `add_epic`,
-  `update_epic`, `add_todo`, `complete_todo`, `scrub_backlog`, `start_draft`,
-  `load_skill`, and `web_search` (run server-side by Anthropic).
-
-## Layout
-
-```text
-staffgent/host/      console, supervisor, chief-of-staff orchestrator, setup, board
-staffgent/agent/     loop, server, sessions, ledger, tools  (one process per staff member)
+staffgent/host/      console, supervisor, chief-of-staff orchestrator, setup, board, art
+staffgent/agent/     loop, server, sessions, ledger, tools  (one process per teammate)
 staffgent/common/    paths, brief, releases, pricing, schemas
 staffgent/config.py  loads staffgent.toml
-staff/               your staff (agent.yaml each — thin template variations)
+staff/               your team (agent.yaml each)
 skills/              prd-writing, kpi-definition, press-release, weekly-update, …
-runtime/  drafts/    per-staff state and draft deliverables (gitignored)
 ```
 
-## Models
+Default model: `claude-sonnet-4-6` for staff and the chief (set in `[models]`). Override a
+single teammate with `model:` in their `agent.yaml`, or the chief with `STAFFGENT_CHIEF_MODEL`.
 
-Default: `claude-sonnet-4-6` for staff and the chief of staff (set in `[models]`).
-Override a single staff member's model with `model:` in their `agent.yaml`, or the
-chief's with `STAFFGENT_CHIEF_MODEL`.
+## 🔒 Safety
 
-## Safety
+Staff write files only under `drafts/` and their own ledger. `web_search` runs on Anthropic's
+side. There's no shell or code-execution tool in this build.
 
-Staff write files only under `drafts/` and their own ledger. `web_search` runs on
-Anthropic's side. There's no shell/code execution tool in this build.
+## Contributing
 
----
+Issues and PRs welcome — bug fixes, new skills, new release cadences, better board rendering.
+Keep changes config-driven and product-agnostic (no hard-coded product or people).
 
-#ai #agents #ai-agents #anthropic #claude #claude-code #llm #llms #chief-of-staff
-#product-management #productivity #cli #terminal #tui #python #devtools #automation
-#multi-agent #agentic #orchestration #task-management #roadmap #opensource
+## License
+
+[MIT](LICENSE) © omeirhaeghe
+
+<div align="center">
+
+**If Staffgent is useful, drop a ⭐ — it genuinely helps.**
+
+#ai · #agents · #ai-agents · #anthropic · #claude · #llm · #chief-of-staff ·
+#product-management · #cli · #terminal · #tui · #python · #devtools · #automation ·
+#multi-agent · #agentic · #orchestration · #task-management · #roadmap · #opensource
+
+</div>
