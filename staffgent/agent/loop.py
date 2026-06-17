@@ -204,7 +204,56 @@ class Agent:
         )
         project = self._project_context()
         catalog = skills_catalog(self.skills_dir, self.spec.skills)
-        return manual + persona + extra + schedule + project + catalog
+        return manual + persona + extra + schedule + project + catalog + self._linear_block()
+
+    # -- Linear integration --------------------------------------------------
+    def _linear_token(self) -> str:
+        """This PM's Linear token: their own, else the shared fallback."""
+        from staffgent.config import load
+
+        return self.spec.linear_token or load(self.root).linear.token
+
+    def _linear_mcp(self) -> dict | None:
+        """The MCP-connector payload for this PM, or None when Linear isn't active.
+
+        Returns `mcp_servers` (with this PM's own auth token, for attribution), the
+        matching `mcp_toolset` tool entry, and the required beta header.
+        """
+        from staffgent.config import load
+
+        cfg = load(self.root).linear
+        token = self._linear_token()
+        if not cfg.enabled or not token:
+            return None
+        return {
+            "mcp_servers": [{
+                "type": "url",
+                "url": cfg.mcp_url,
+                "name": cfg.server_name,
+                "authorization_token": token,
+            }],
+            "tool": {"type": "mcp_toolset", "mcp_server_name": cfg.server_name},
+            "beta": cfg.beta,
+        }
+
+    def _linear_block(self) -> str:
+        if not self._linear_mcp():
+            return ""
+        team = self.spec.linear_team or "your team"
+        return (
+            "\n\n## Linear (issue tracker)\n"
+            f"You can read and write **{team}** in Linear directly through the Linear "
+            "tools (create/update issues and projects, search, comment) — issues you create "
+            "are attributed to you. Use them when:\n"
+            "- An item reaches delivery (you've written the PRD and broken it into an epic): "
+            "create the Linear issue/project, then record its key + URL back on the ledger "
+            "epic with `add_epic`/`update_epic`.\n"
+            "- Your manager asks you to file, update, move, or check the status of work in Linear.\n"
+            "Keep the two in sync: the ledger is your roadmap; Linear is where delivery is "
+            "tracked. Always write the returned identifier (e.g. ENG-123) and link onto the "
+            "epic so the roadmap↔Linear link is visible at a glance. Don't fabricate issue "
+            "keys — only record what Linear returns."
+        )
 
     # -- the loop ------------------------------------------------------------
     def run(self, user_input: str, session_id: str | None, emit=None, cancel=None) -> dict:
@@ -225,6 +274,9 @@ class Agent:
         messages.append({"role": "user", "content": user_input})
 
         tools, handlers = registry.assemble(self.spec)
+        linear = self._linear_mcp()  # None, or {mcp_servers, beta} when this PM has Linear
+        if linear:
+            tools = tools + [linear["tool"]]
         system = self._system_prompt()
         ctx = replace(self.ctx, progress=lambda text: emit("progress", text))
         usage = {"input_tokens": 0, "output_tokens": 0, "iterations": 0, "tool_calls": 0}
@@ -247,7 +299,14 @@ class Agent:
                 if tools:
                     kwargs["tools"] = tools
 
-                resp = self._get_client().messages.create(**kwargs)
+                if linear:
+                    # Remote MCP connector: Anthropic runs Linear's tools server-side and
+                    # returns mcp_tool_use / mcp_tool_result blocks inline — no local handler.
+                    resp = self._get_client().beta.messages.create(
+                        **kwargs, mcp_servers=linear["mcp_servers"], betas=[linear["beta"]]
+                    )
+                else:
+                    resp = self._get_client().messages.create(**kwargs)
                 usage["input_tokens"] += resp.usage.input_tokens
                 usage["output_tokens"] += resp.usage.output_tokens
 
@@ -256,6 +315,9 @@ class Agent:
                 )
                 self._emit_assistant_progress(emit, resp.content)
 
+                # Server-side tool loop (web_search / MCP) hit its iteration cap — resume.
+                if resp.stop_reason == "pause_turn":
+                    continue
                 if resp.stop_reason != "tool_use":
                     break
 

@@ -57,10 +57,27 @@ class ModelsConfig:
 
 
 @dataclass(frozen=True)
+class LinearConfig:
+    """Connect staff to Linear via its hosted MCP server (Messages API connector).
+
+    Each staff member authenticates with their **own** OAuth token (set `linear_token`
+    in their `staff/<name>/agent.yaml`) so issues are attributed to them. `token` here
+    is an optional shared fallback for staff who don't set their own.
+    """
+
+    enabled: bool = False
+    mcp_url: str = "https://mcp.linear.app/sse"
+    server_name: str = "linear"
+    beta: str = "mcp-client-2025-11-20"
+    token: str = ""  # shared fallback; per-staff `linear_token` takes precedence
+
+
+@dataclass(frozen=True)
 class Settings:
     product: ProductConfig = field(default_factory=ProductConfig)
     release: ReleaseConfig = field(default_factory=ReleaseConfig)
     models: ModelsConfig = field(default_factory=ModelsConfig)
+    linear: LinearConfig = field(default_factory=LinearConfig)
 
 
 def config_path(root: Path) -> Path:
@@ -82,6 +99,7 @@ def _settings_from(data: dict) -> Settings:
     p = data.get("product", {}) or {}
     r = data.get("release", {}) or {}
     m = data.get("models", {}) or {}
+    ln = data.get("linear", {}) or {}
     product = ProductConfig(
         name=str(p.get("name") or ProductConfig.name),
         brief=str(p.get("brief") or ProductConfig.brief),
@@ -97,7 +115,14 @@ def _settings_from(data: dict) -> Settings:
         chief=str(os.environ.get("STAFFGENT_CHIEF_MODEL") or m.get("chief") or DEFAULT_MODEL),
         staff=str(m.get("staff") or DEFAULT_MODEL),
     )
-    return Settings(product=product, release=release, models=models)
+    linear = LinearConfig(
+        enabled=bool(ln.get("enabled", False)),
+        mcp_url=str(ln.get("mcp_url") or LinearConfig.mcp_url),
+        server_name=str(ln.get("server_name") or LinearConfig.server_name),
+        beta=str(ln.get("beta") or LinearConfig.beta),
+        token=str(os.environ.get("LINEAR_MCP_TOKEN") or ln.get("token") or ""),
+    )
+    return Settings(product=product, release=release, models=models, linear=linear)
 
 
 @lru_cache(maxsize=8)

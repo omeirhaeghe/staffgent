@@ -53,6 +53,7 @@ hard-coded. Your product, your team, and your release cadence are all just confi
 | 🗓️ **Configurable releases** | Monthly, quarterly, or 2-week sprints; `R{n}` / `Q{n}` / `Sprint {n}`; freeze rules — all in one config block. |
 | 📝 **PM skills on demand** | PRD, KPIs, press release, user stories, golden tests, weekly update — loaded only when you ask. |
 | 🧠 **A brief that stays current** | A shared `product.md` the chief curates from your conversations — the team's source of truth. |
+| 🔗 **Linear, with attribution** | Staff create/update issues & projects in Linear via its MCP server — each under their own token, so credit is real. |
 | ⚡ **Parallel by default** | Fan a request out to the whole team and every teammate works at once. |
 | 🛠️ **No framework, no lock-in** | A hand-written Anthropic tool loop. Plain files you can read, edit, and commit. |
 
@@ -129,6 +130,38 @@ staff = "claude-sonnet-4-6"
 
 Add a teammate anytime from the console with `/hire <name> [focus…]`, or by editing
 `staff/<name>/agent.yaml`.
+
+## 🔗 Linear integration (optional)
+
+Staff can create and update **issues and projects** in [Linear](https://linear.app)
+directly — Staffgent attaches Linear's hosted **MCP server** to each teammate's model
+call (Anthropic's Messages API MCP connector). When a roadmap item reaches delivery, a
+PM can file the Linear issue and record its key + URL back on the ledger epic, so the
+roadmap ↔ Linear link is real and two-way.
+
+**Per-person attribution.** Each teammate authenticates with their **own** Linear OAuth
+token, so "Sam opened ENG-123" is genuinely Sam. Turn it on in `staffgent.toml` and give
+each teammate a token in their `agent.yaml`:
+
+```toml
+# staffgent.toml
+[linear]
+enabled = true
+mcp_url = "https://mcp.linear.app/sse"
+```
+
+```yaml
+# staff/sam/agent.yaml
+name: sam
+focus: "Platform & APIs"
+linear_token: "lin_oauth_..."   # Sam's own Linear OAuth access token
+linear_team: "ENG"              # the team they write to (a hint for the agent)
+```
+
+Get a token via the MCP inspector's OAuth flow (`npx @modelcontextprotocol/inspector`,
+point it at `https://mcp.linear.app/sse`, copy the access token). A teammate with no
+token simply doesn't get Linear tools. Tokens expire — refresh and re-paste as needed;
+a shared fallback (`[linear].token` or `LINEAR_MCP_TOKEN`) covers staff without their own.
 
 ## 🎛️ Console commands
 
