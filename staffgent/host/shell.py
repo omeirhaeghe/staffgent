@@ -7,9 +7,9 @@ through the chief of staff; staff run as their own processes.
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
-import shutil
 import sys
 import threading
 from pathlib import Path
@@ -19,6 +19,7 @@ from staffgent.common import paths, pricing
 from staffgent.host import art, board, registry, render
 from staffgent.host.orchestrator import Orchestrator
 from staffgent.host.supervisor import Supervisor
+from staffgent.host.telegram_bridge import TelegramBridge
 
 HELP = """\
 Just type what you want — the Chief of Staff routes it to the right staff member(s):
@@ -46,6 +47,7 @@ Commands start with "/":
   /reset [chief|all|<name>]   start a fresh conversation thread (ledgers kept)
   /in <name> | /out <name> | /restart <name>   bring someone in / send them out (out = hard kill)
   /hire <name> [focus…] add a new staff member (scaffolds staff/<name>/agent.yaml)
+  /telegram <...>       run the team from your phone (token | chatid | test | off)
   /help | /quit
 """
 
@@ -83,6 +85,33 @@ class Shell:
         self._chief_history: list[dict] = []
         self._chief_history_max = 8  # keep the last ~4 exchanges
         self._quips_cache: dict[str, list[str]] = {}  # name -> in-character "thinking" lines
+
+        # Telegram bridge: talk to the chief of staff from your phone. Creds persist
+        # in runtime/telegram.json and are pushed into the env for the bridge.
+        self._tg_creds = self._load_tg_creds()
+        if self._tg_creds.get("token"):
+            os.environ.setdefault("TELEGRAM_BOT_TOKEN", self._tg_creds["token"])
+        if self._tg_creds.get("chat_id"):
+            os.environ.setdefault("TELEGRAM_CHAT_ID", self._tg_creds["chat_id"])
+        self.telegram = TelegramBridge(self.orch, output_dir=paths.drafts_dir(root))
+
+    # -- telegram creds (persisted in runtime/telegram.json) ------------------
+    def _tg_creds_path(self) -> Path:
+        return paths.runtime_dir(self.root) / "telegram.json"
+
+    def _load_tg_creds(self) -> dict:
+        f = self._tg_creds_path()
+        if f.exists():
+            try:
+                return json.loads(f.read_text())
+            except (ValueError, OSError):
+                pass
+        return {}
+
+    def _save_tg_creds(self) -> None:
+        f = self._tg_creds_path()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(self._tg_creds, indent=2))
 
     # -- helpers -------------------------------------------------------------
     def _reports(self):
@@ -450,6 +479,68 @@ class Shell:
 
         threading.Thread(target=work, daemon=True).start()
 
+    def cmd_telegram(self, args) -> None:
+        """Configure the Telegram bridge — drive the chief of staff from your phone."""
+        sub = args[0].lower() if args else "show"
+        if sub == "token":
+            if len(args) < 2:
+                print("usage: /telegram token <bot-token>   (get one from @BotFather)")
+                return
+            self._tg_creds["token"] = args[1]
+            self._save_tg_creds()
+            os.environ["TELEGRAM_BOT_TOKEN"] = args[1]
+            self.telegram.reload()
+            print("✓ telegram bot token saved.")
+            if not self._tg_creds.get("chat_id"):
+                print("  now message your bot once from Telegram, then run: /telegram chatid")
+        elif sub in ("chat", "chatid"):
+            cid = None
+            if sub == "chat" and len(args) >= 2:
+                cid = args[1]
+            else:  # auto-detect from the latest message to the bot
+                token = self._tg_creds.get("token") or os.environ.get("TELEGRAM_BOT_TOKEN")
+                if not token:
+                    print("set the token first: /telegram token <token>")
+                    return
+                cid = TelegramBridge.detect_chat_id(token)
+                if not cid:
+                    print("no recent message found — open Telegram, message your bot, then retry.")
+                    return
+            self._tg_creds["chat_id"] = cid
+            self._save_tg_creds()
+            os.environ["TELEGRAM_CHAT_ID"] = cid
+            self.telegram.reload()
+            self.telegram.start()
+            print(f"✓ telegram chat id {cid} saved — bridge is on.")
+        elif sub == "test":
+            self.telegram.reload()
+            if not self.telegram.available():
+                print("telegram not configured — set token and chatid first.")
+                return
+            self.telegram.send("✅ Staffgent test message")
+            print("test message sent.")
+        elif sub in ("on", "start"):
+            self.telegram.reload()
+            if not self.telegram.available():
+                print("telegram not configured — set token and chatid first.")
+                return
+            self.telegram.start()
+            print("telegram bridge on.")
+        elif sub == "off":
+            self._tg_creds = {}
+            self._save_tg_creds()
+            os.environ.pop("TELEGRAM_BOT_TOKEN", None)
+            os.environ.pop("TELEGRAM_CHAT_ID", None)
+            self.telegram.stop()
+            print("telegram disabled (token + chat id cleared).")
+        else:
+            tok = "set" if (self._tg_creds.get("token") or os.environ.get("TELEGRAM_BOT_TOKEN")) else "NOT set"
+            cid = self._tg_creds.get("chat_id") or os.environ.get("TELEGRAM_CHAT_ID") or "NOT set"
+            state = "on" if self.telegram.is_running() else "off"
+            print(f"telegram: token {tok} · chat id {cid} · bridge {state}")
+            print("  /telegram token <t>  ·  /telegram chatid (auto)  ·  "
+                  "/telegram test  ·  /telegram off")
+
     # -- dispatch ------------------------------------------------------------
     def _suggestions(self) -> list[str]:
         """A few example prompts to spark ideas — tailored to the current roster."""
@@ -527,6 +618,7 @@ class Shell:
             "cancel": self.cmd_cancel, "halt": self.cmd_cancel,
             "reset": self.cmd_reset,
             "hire": self.cmd_hire,
+            "telegram": self.cmd_telegram, "tg": self.cmd_telegram,
         }
         handler = handlers.get(cmd)
         if handler is None:
@@ -537,6 +629,7 @@ class Shell:
 
     def _quit(self) -> bool:
         self._stop.set()
+        self.telegram.stop()
         running = self.sup.running_reports()
         if running:
             try:
@@ -567,6 +660,11 @@ class Shell:
         print(f"root: {self.root}")
         print("type what you want (the chief of staff routes it). commands start with / — try /team or /help.")
         self.cmd_team()
+        if self.telegram.available():
+            self.telegram.start()
+            print("📲 telegram bridge on — message your bot to run the team from your phone.")
+        elif self._tg_creds.get("token") or self._tg_creds.get("chat_id"):
+            print("📲 telegram half-configured — finish with /telegram chatid (or /telegram token).")
         self._print_suggestions()
 
         threading.Thread(target=self._monitor, daemon=True).start()
@@ -615,7 +713,7 @@ class Shell:
                         quips = self._agent_quips(n)
                         line = quips[(self._spin // 12 + i) % len(quips)] if quips else "thinking"
                         chips.append(f"{n}: {line} [{frame}]")
-                    return HTML(f" ⏳ " + "     ".join(chips) + " ")
+                    return HTML(" ⏳ " + "     ".join(chips) + " ")
                 detail = " · detail ON" if self._verbose else " · detail (^O)"
                 key = "" if os.environ.get("ANTHROPIC_API_KEY") else " · ⚠ no API key"
                 return HTML(f" Staffgent   plain text → chief of staff   ·   /team  ·  /board  ·  /help{detail}{key} ")

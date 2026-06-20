@@ -19,6 +19,15 @@ freeze  = "prior-month-end"
 chief = "claude-sonnet-4-6"
 staff = "claude-sonnet-4-6"    # default model for staff who don't set their own
 
+# --- Linear (optional) --------------------------------------------------------
+# Connect staff to Linear via its hosted MCP server so they can create/update
+# issues and projects. Each staff member uses their OWN OAuth token (set
+# `linear_token` in staff/<name>/agent.yaml) so issues are attributed to them.
+# [linear]
+# enabled = true
+# mcp_url = "https://mcp.linear.app/sse"
+# token   = ""   # optional shared fallback (or env LINEAR_MCP_TOKEN); per-staff wins
+
 # --- examples -----------------------------------------------------------------
 # Quarterly, Q-labelled, freeze two weeks before launch:
 #   cadence = "quarterly"

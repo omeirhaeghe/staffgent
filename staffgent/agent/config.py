@@ -25,6 +25,7 @@ DEFAULT_TOOLS = [
     "complete_todo",
     "scrub_backlog",
     "start_draft",
+    "export_draft",
     "web_search",
     "load_skill",
 ]
@@ -58,6 +59,10 @@ class AgentSpec:
     tools: list[str] = field(default_factory=lambda: list(DEFAULT_TOOLS))
     skills: list[str] = field(default_factory=lambda: list(DEFAULT_SKILLS))
     max_tokens: int = 4096
+    # Linear integration (optional): this person's own OAuth token for Linear's MCP
+    # server (so issues are attributed to them) and the team they write to.
+    linear_token: str = ""
+    linear_team: str = ""
 
     @classmethod
     def from_yaml(cls, path: Path) -> "AgentSpec":

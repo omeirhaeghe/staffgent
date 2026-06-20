@@ -9,10 +9,11 @@ ideas, routes them to the right person by name, drives them through a real deliv
 and rolls up status across the whole team — each teammate a persistent agent with its own
 task ledger.
 
+[![CI](https://github.com/omeirhaeghe/staffgent/actions/workflows/ci.yml/badge.svg)](https://github.com/omeirhaeghe/staffgent/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-58c4dd.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-2ec7e0.svg)](https://www.python.org)
 [![Built with Claude](https://img.shields.io/badge/built%20with-Claude-8b78ff.svg)](https://www.anthropic.com)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff9d4d.svg)](#contributing)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff9d4d.svg)](CONTRIBUTING.md)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-f3e9c6.svg)
 
 [**Quickstart**](#-quickstart-30-seconds) ·
@@ -51,7 +52,10 @@ hard-coded. Your product, your team, and your release cadence are all just confi
 | 📊 **A real delivery funnel** | Every item moves Backlog → Define → Prove → Ship, release-aligned, queryable as a live board. |
 | 🗓️ **Configurable releases** | Monthly, quarterly, or 2-week sprints; `R{n}` / `Q{n}` / `Sprint {n}`; freeze rules — all in one config block. |
 | 📝 **PM skills on demand** | PRD, KPIs, press release, user stories, golden tests, weekly update — loaded only when you ask. |
+| 📄 **Polished docs, one tool** | `export_draft` turns any markdown deliverable into a real **.docx / .pptx** (also .html / .odt) via bundled pandoc — no system install. |
+| 📲 **Run it from your phone** | Optional Telegram bridge: text the Chief of Staff, get replies, and any new draft lands in your chat — same routing, same ledgers. |
 | 🧠 **A brief that stays current** | A shared `product.md` the chief curates from your conversations — the team's source of truth. |
+| 🔗 **Linear, with attribution** | Staff create/update issues & projects in Linear via its MCP server — each under their own token, so credit is real. |
 | ⚡ **Parallel by default** | Fan a request out to the whole team and every teammate works at once. |
 | 🛠️ **No framework, no lock-in** | A hand-written Anthropic tool loop. Plain files you can read, edit, and commit. |
 
@@ -129,6 +133,68 @@ staff = "claude-sonnet-4-6"
 Add a teammate anytime from the console with `/hire <name> [focus…]`, or by editing
 `staff/<name>/agent.yaml`.
 
+## 🔗 Linear integration (optional)
+
+Staff can create and update **issues and projects** in [Linear](https://linear.app)
+directly — Staffgent attaches Linear's hosted **MCP server** to each teammate's model
+call (Anthropic's Messages API MCP connector). When a roadmap item reaches delivery, a
+PM can file the Linear issue and record its key + URL back on the ledger epic, so the
+roadmap ↔ Linear link is real and two-way.
+
+**Per-person attribution.** Each teammate authenticates with their **own** Linear OAuth
+token, so "Sam opened ENG-123" is genuinely Sam. Turn it on in `staffgent.toml` and give
+each teammate a token in their `agent.yaml`:
+
+```toml
+# staffgent.toml
+[linear]
+enabled = true
+mcp_url = "https://mcp.linear.app/sse"
+```
+
+```yaml
+# staff/sam/agent.yaml
+name: sam
+focus: "Platform & APIs"
+linear_token: "lin_oauth_..."   # Sam's own Linear OAuth access token
+linear_team: "ENG"              # the team they write to (a hint for the agent)
+```
+
+Get a token via the MCP inspector's OAuth flow (`npx @modelcontextprotocol/inspector`,
+point it at `https://mcp.linear.app/sse`, copy the access token). A teammate with no
+token simply doesn't get Linear tools. Tokens expire — refresh and re-paste as needed;
+a shared fallback (`[linear].token` or `LINEAR_MCP_TOKEN`) covers staff without their own.
+
+## 📲 Run it from your phone (Telegram)
+
+Talk to the Chief of Staff over Telegram — same routing, same ledgers, and any draft a
+teammate produces comes back as a file.
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. In the console: `/telegram token <bot-token>`
+3. Message your new bot once from Telegram, then: `/telegram chatid` (it auto-detects
+   your chat). The bridge turns on and reconnects automatically on future launches.
+
+```text
+# from your phone, in plain English:
+what is the whole team working on this week?
+alex, scope self-serve onboarding and draft a PRD
+/reset        # start a fresh thread
+```
+
+Only your configured chat id is accepted; anyone else who finds the bot is ignored.
+Credentials persist in `runtime/telegram.json` (gitignored). `/telegram test` sends a
+ping; `/telegram off` clears the credentials and stops the bridge.
+
+## 📄 Polished documents
+
+Markdown is the source of truth, but managers want files they can open. When a teammate
+has drafted a deliverable, `export_draft` converts it to **.docx / .pptx** (also .html /
+.odt) using bundled pandoc — no LaTeX, no system install, no code execution. The export
+sits next to the markdown under `drafts/<name>/` and is linked back to the ledger item;
+for `.pptx`, each `##` heading becomes a slide. Over Telegram, the exported file is sent
+straight to your phone.
+
 ## 🎛️ Console commands
 
 | command | what it does |
@@ -141,6 +207,7 @@ Add a teammate anytime from the console with `/hire <name> [focus…]`, or by ed
 | `/due` · `/todos [name]` | deadline-bearing action items, overdue/soon |
 | `/drafts [name]` | list draft deliverables produced |
 | `/hire <name> [focus…]` | add a new teammate |
+| `/telegram <…>` | run the team from your phone (`token` · `chatid` · `test` · `off`) |
 | `/in` · `/out` · `/restart` · `/cancel` | manage teammate processes |
 | `/help` · `/quit` | help / leave |
 
@@ -161,12 +228,15 @@ single teammate with `model:` in their `agent.yaml`, or the chief with `STAFFGEN
 ## 🔒 Safety
 
 Staff write files only under `drafts/` and their own ledger. `web_search` runs on Anthropic's
-side. There's no shell or code-execution tool in this build.
+side. Document export (`export_draft`) is a constrained markdown→docx/pptx conversion via
+pandoc — still **no shell or code-execution tool** in this build. The Telegram bridge only
+accepts messages from your own configured chat id; all others are ignored.
 
 ## Contributing
 
 Issues and PRs welcome — bug fixes, new skills, new release cadences, better board rendering.
-Keep changes config-driven and product-agnostic (no hard-coded product or people).
+Keep changes config-driven and product-agnostic (no hard-coded product or people). See
+**[CONTRIBUTING.md](CONTRIBUTING.md)** for dev setup and the three checks CI runs.
 
 ## License
 
