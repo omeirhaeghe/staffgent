@@ -25,6 +25,7 @@ DEFAULT_TOOLS = [
     "complete_todo",
     "scrub_backlog",
     "start_draft",
+    "export_draft",
     "web_search",
     "load_skill",
 ]

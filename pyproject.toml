@@ -12,6 +12,7 @@ dependencies = [
     "pydantic>=2",
     "prompt_toolkit>=3",
     "rich>=13",
+    "pypandoc_binary>=1.13",   # markdown -> docx/pptx export (bundles pandoc; no system install)
 ]
 
 [project.scripts]

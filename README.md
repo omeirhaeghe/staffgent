@@ -52,6 +52,8 @@ hard-coded. Your product, your team, and your release cadence are all just confi
 | 📊 **A real delivery funnel** | Every item moves Backlog → Define → Prove → Ship, release-aligned, queryable as a live board. |
 | 🗓️ **Configurable releases** | Monthly, quarterly, or 2-week sprints; `R{n}` / `Q{n}` / `Sprint {n}`; freeze rules — all in one config block. |
 | 📝 **PM skills on demand** | PRD, KPIs, press release, user stories, golden tests, weekly update — loaded only when you ask. |
+| 📄 **Polished docs, one tool** | `export_draft` turns any markdown deliverable into a real **.docx / .pptx** (also .html / .odt) via bundled pandoc — no system install. |
+| 📲 **Run it from your phone** | Optional Telegram bridge: text the Chief of Staff, get replies, and any new draft lands in your chat — same routing, same ledgers. |
 | 🧠 **A brief that stays current** | A shared `product.md` the chief curates from your conversations — the team's source of truth. |
 | 🔗 **Linear, with attribution** | Staff create/update issues & projects in Linear via its MCP server — each under their own token, so credit is real. |
 | ⚡ **Parallel by default** | Fan a request out to the whole team and every teammate works at once. |
@@ -163,6 +165,36 @@ point it at `https://mcp.linear.app/sse`, copy the access token). A teammate wit
 token simply doesn't get Linear tools. Tokens expire — refresh and re-paste as needed;
 a shared fallback (`[linear].token` or `LINEAR_MCP_TOKEN`) covers staff without their own.
 
+## 📲 Run it from your phone (Telegram)
+
+Talk to the Chief of Staff over Telegram — same routing, same ledgers, and any draft a
+teammate produces comes back as a file.
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. In the console: `/telegram token <bot-token>`
+3. Message your new bot once from Telegram, then: `/telegram chatid` (it auto-detects
+   your chat). The bridge turns on and reconnects automatically on future launches.
+
+```text
+# from your phone, in plain English:
+what is the whole team working on this week?
+alex, scope self-serve onboarding and draft a PRD
+/reset        # start a fresh thread
+```
+
+Only your configured chat id is accepted; anyone else who finds the bot is ignored.
+Credentials persist in `runtime/telegram.json` (gitignored). `/telegram test` sends a
+ping; `/telegram off` clears the credentials and stops the bridge.
+
+## 📄 Polished documents
+
+Markdown is the source of truth, but managers want files they can open. When a teammate
+has drafted a deliverable, `export_draft` converts it to **.docx / .pptx** (also .html /
+.odt) using bundled pandoc — no LaTeX, no system install, no code execution. The export
+sits next to the markdown under `drafts/<name>/` and is linked back to the ledger item;
+for `.pptx`, each `##` heading becomes a slide. Over Telegram, the exported file is sent
+straight to your phone.
+
 ## 🎛️ Console commands
 
 | command | what it does |
@@ -175,6 +207,7 @@ a shared fallback (`[linear].token` or `LINEAR_MCP_TOKEN`) covers staff without 
 | `/due` · `/todos [name]` | deadline-bearing action items, overdue/soon |
 | `/drafts [name]` | list draft deliverables produced |
 | `/hire <name> [focus…]` | add a new teammate |
+| `/telegram <…>` | run the team from your phone (`token` · `chatid` · `test` · `off`) |
 | `/in` · `/out` · `/restart` · `/cancel` | manage teammate processes |
 | `/help` · `/quit` | help / leave |
 
@@ -195,7 +228,9 @@ single teammate with `model:` in their `agent.yaml`, or the chief with `STAFFGEN
 ## 🔒 Safety
 
 Staff write files only under `drafts/` and their own ledger. `web_search` runs on Anthropic's
-side. There's no shell or code-execution tool in this build.
+side. Document export (`export_draft`) is a constrained markdown→docx/pptx conversion via
+pandoc — still **no shell or code-execution tool** in this build. The Telegram bridge only
+accepts messages from your own configured chat id; all others are ignored.
 
 ## Contributing
 
